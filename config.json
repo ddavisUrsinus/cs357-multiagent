@@ -1,0 +1,14 @@
+{
+  "model": "llama3.2",
+  "provider_url": "http://localhost:11434/api/chat",
+  "api_key": null,
+  "generator_temp_first": 0.8,
+  "generator_temp_revise": 0.3,
+  "critic_temp": 0.0,
+  "critic_seed": 42,
+  "round_budget": 5,
+  "rubric_file": "rubric.json",
+  "debate": {"num_agents": 3, "num_rounds": 2, "temperature_schedule": [0.7, 0.4], "seed_base": 100},
+  "consensus": {"num_samples": 6, "sample_temperature": 0.8, "synthesizer_temperature": 0.1,
+                "distance_threshold": 0.3, "embed_model": "all-MiniLM-L6-v2"}
+}

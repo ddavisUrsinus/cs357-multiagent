@@ -1,0 +1,10 @@
+{
+  "task": "function_docstring",
+  "accept_threshold": "All four criteria must be met for a verdict of 'accept'.",
+  "criteria": [
+    {"id": "C1", "name": "Purpose", "descriptor": "The docstring states what the function does in clear, specific terms (not just restating the function name)."},
+    {"id": "C2", "name": "Parameters", "descriptor": "The docstring lists each parameter with its expected type and meaning."},
+    {"id": "C3", "name": "Return value", "descriptor": "The docstring describes what the function returns, including type and meaning."},
+    {"id": "C4", "name": "Example", "descriptor": "The docstring includes at least one concrete usage example showing input and expected output."}
+  ]
+}

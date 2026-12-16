@@ -1,0 +1,65 @@
+=== Part A: Single generator call (baseline) ===
+"""Merges two sorted lists into a single sorted list.
+ 
+Parameters:
+    a (list): The first sorted list.
+    b (list): The second sorted list.
+ 
+Returns:
+    list: A new sorted list containing all elements from a and b.
+ 
+Example:
+    >>> merge_sorted_lists([1, 3, 5], [2, 4, 6])
+    [1, 2, 3, 4, 5, 6]
+"""
+
+=== Part A: Critique-refine loop ===
+
+=== Round 1 ===
+
+--- Draft ---
+"""Merges two sorted lists into a single sorted list.
+ 
+Parameters:
+    a (list): The first sorted list.
+    b (list): The second sorted list.
+ 
+Returns:
+    list: A new sorted list containing all elements from a and b.
+ 
+Example:
+    >>> merge_sorted_lists([1, 3, 5], [2, 4, 6])
+    [1, 2, 3, 4, 5, 6]
+"""
+
+--- Critique ---
+Overall: accept
+- C1: PASS | evidence: The docstring states what the function does in clear, specific terms (not just restating the function name). | suggestion: Consider adding more detail to the docstring to make it more informative.
+- C2: PASS | evidence: The docstring lists each parameter with its expected type and meaning. | suggestion: None found.
+- C3: PASS | evidence: The docstring describes what the function returns, including type and meaning. | suggestion: None found.
+- C4: PASS | evidence: The docstring includes at least one concrete usage example showing input and expected output. | suggestion: None found.
+
+=== Part A Summary ===
+Rubric: rubric.json
+Rounds run: 1
+Stopping reason: accepted
+Final criteria:
+  - C1: met
+  - C2: met
+  - C3: met
+  - C4: met
+
+Final draft:
+"""Merges two sorted lists into a single sorted list.
+ 
+Parameters:
+    a (list): The first sorted list.
+    b (list): The second sorted list.
+ 
+Returns:
+    list: A new sorted list containing all elements from a and b.
+ 
+Example:
+    >>> merge_sorted_lists([1, 3, 5], [2, 4, 6])
+    [1, 2, 3, 4, 5, 6]
+"""

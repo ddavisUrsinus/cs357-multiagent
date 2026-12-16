@@ -1,0 +1,10 @@
+{
+  "task": "spotify_top_tracks_docstring",
+  "accept_threshold": "All four criteria must be met for a verdict of 'accept'.",
+  "criteria": [
+    {"id": "C1", "name": "Purpose", "descriptor": "The docstring states what the function does in clear, specific terms, including that it calls the Spotify Web API to get the current user's top tracks."},
+    {"id": "C2", "name": "Parameters", "descriptor": "The docstring lists each parameter with its expected type and meaning (e.g., auth token/client, limit, time range as applicable)."},
+    {"id": "C3", "name": "Return value", "descriptor": "The docstring describes what the function returns, including type/structure and meaning of the top-tracks result."},
+    {"id": "C4", "name": "Example", "descriptor": "The docstring includes at least one concrete usage example showing input and expected output."}
+  ]
+}
