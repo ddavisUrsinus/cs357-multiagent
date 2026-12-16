@@ -1,80 +1,342 @@
 === Part A: Single generator call (baseline) ===
-```python
-"""
-Retrieves the current user's top tracks from the Spotify Web API.
+def get_current_top_tracks():
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
 
-Returns:
-    dict: A dictionary containing information about the user's top tracks, including the track name, artist name, and position in the top tracks list.
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
 
-Raises:
-    Exception: If the request to the Spotify Web API fails.
+    Notes:
+        - This function requires a valid Spotify API client ID and client secret.
+        - It uses the `spotipy` library to interact with the Spotify Web API.
+        - The function returns the top 10 tracks by default, but this can be adjusted by modifying the `limit` parameter.
+        - The user's top tracks are updated every 28 days, so this function may need to be called periodically to retrieve the latest information.
 
-Example:
-    >>> user_top_tracks = get_user_top_tracks()
-    >>> print(user_top_tracks)
-    {'track_name': 'track_name', 'artist_name': 'artist_name', 'position': 1}
-"""
-```
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
+
+    import spotipy
+    from spotipy.oauth2 import SpotifyClientCredentials
+
+    # Set up Spotify API client credentials
+    client_id = 'YOUR_CLIENT_ID'
+    client_secret = 'YOUR_CLIENT_SECRET'
+    client_credentials_manager = SpotifyClientCredentials(client_id=client_id, client_secret=client_secret)
+    sp = spotipy.Spotify(client_credentials_manager=client_credentials_manager)
+
+    # Make the API request to retrieve the current user's top tracks
+    results = sp.current_user_top_tracks(limit=10, offset=0, time_range='long_term')
+
+    # Extract the track information from the API response
+    tracks = []
+    for track in results['items']:
+        tracks.append({
+            'name': track['name'],
+            'artist': track['artists'][0]['name'],
+            'album': track['album']['name'],
+            'plays': track['plays']
+        })
+
+    return tracks
 
 === Part A: Critique-refine loop ===
 
 === Round 1 ===
 
 --- Draft ---
-```python
-"""
-Retrieves the current user's top tracks from the Spotify Web API.
+def get_current_top_tracks():
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
 
-This function uses the Spotify Web API to retrieve the user's top tracks based on their listening history.
-It returns a dictionary containing the track information, including the track name, artist, album, and the position in the user's top tracks.
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
 
-Args:
-    client_id (str): The client ID of your Spotify application.
-    client_secret (str): The client secret of your Spotify application.
-    redirect_uri (str): The redirect URI of your Spotify application.
-    limit (int): The maximum number of top tracks to return. Defaults to 10.
+    Notes:
+        - This function requires a valid Spotify API client ID and client secret.
+        - It uses the `spotipy` library to interact with the Spotify Web API.
+        - The function returns the top 10 tracks by default, but this can be adjusted by modifying the `limit` parameter.
+        - The user's top tracks are updated every 28 days, so this function may need to be called periodically to retrieve the latest information.
 
-Returns:
-    dict: A dictionary containing the user's top tracks, including 'name', 'artist', 'album', and 'position'.
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
 
-Raises:
-    Exception: If the API request fails or returns an error response.
-"""
+    import spotipy
+    from spotipy.oauth2 import SpotifyClientCredentials
+
+    # Set up Spotify API client credentials
+    client_id = 'YOUR_CLIENT_ID'
+    client_secret = 'YOUR_CLIENT_SECRET'
+    client_credentials_manager = SpotifyClientCredentials(client_id=client_id, client_secret=client_secret)
+    sp = spotipy.Spotify(client_credentials_manager=client_credentials_manager)
+
+    # Make the API request to retrieve the current user's top tracks
+    results = sp.current_user_top_tracks(limit=10, offset=0, time_range='long_term')
+
+    # Extract the track information from the API response
+    tracks = []
+    for track in results['items']:
+        tracks.append({
+            'name': track['name'],
+            'artist': track['artists'][0]['name'],
+            'album': track['album']['name'],
+            'plays': track['plays']
+        })
+
+    return tracks
 
 --- Critique ---
-Overall: accept
-- C1: PASS | evidence: The docstring states what the function does in clear, specific terms, including that it calls the Spotify Web API to get the current user's top tracks. | suggestion: 
-- C2: PASS | evidence: The docstring lists each parameter with its expected type and meaning. | suggestion: 
-- C3: PASS | evidence: The docstring describes what the function returns, including type/structure and meaning of the top-tracks result. | suggestion: 
-- C4: PASS | evidence: The docstring includes at least one concrete usage example showing input and expected output. | suggestion: 
+Verdict: revise
+Issues:
+- C1 Purpose: The docstring does not clearly state that the function requires a valid Spotify API client ID and client secret.
+- C2 Parameters: The docstring does not list the expected type and meaning of the `limit` and `time_range` parameters.
+- C3 Return value: The docstring does not describe the structure of the `plays` field in the track dictionary.
+- C4 Example: The docstring does not include a concrete usage example showing input and expected output.
+
+=== Round 2 ===
+
+--- Draft ---
+def get_current_top_tracks(limit=10, time_range='long_term'):
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
+
+    Purpose:
+        This function requires a valid Spotify API client ID and client secret to function correctly.
+        It uses the `spotipy` library to interact with the Spotify Web API.
+
+    Parameters:
+        limit (int): The maximum number of tracks to return. Defaults to 10.
+        time_range (str): The time range for which to retrieve the top tracks. Can be 'short_term', 'medium_term', or 'long_term'. Defaults to 'long_term'.
+
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
+            Each dictionary has the following structure:
+                {
+                    'name': str,
+                    'artist': str,
+                    'album': str,
+                    'plays': int
+                }
+
+    Example:
+        >>> from spotify_api import get_current_top_tracks
+        >>> tracks = get_current_top_tracks(limit=5, time_range='medium_term')
+        >>> print(tracks)
+        [
+            {'name': 'Track 1', 'artist': 'Artist 1', 'album': 'Album 1', 'plays': 100},
+            {'name': 'Track 2', 'artist': 'Artist 2', 'album': 'Album 2', 'plays': 200},
+            {'name': 'Track 3', 'artist': 'Artist 3', 'album': 'Album 3', 'plays': 300},
+            {'name': 'Track 4', 'artist': 'Artist 4', 'album': 'Album 4', 'plays': 400},
+            {'name': 'Track 5', 'artist': 'Artist 5', 'album': 'Album 5', 'plays': 500}
+        ]
+
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
+[lab3:critique_draft:json_parse] ERROR: could not parse critic JSON; returning revise.
+
+--- Critique ---
+Verdict: revise
+Issues:
+- [JSON parse failure] Raw output: {"verdict": "revise", "issues": ["C1 Purpose: The docstring does not clearly state that it calls the Spotify Web API to get the current user's top tracks.", "C2 Parameters: The time_range parameter type is not specified.", "C3 Return value: The return type is not clearly specified.", "C4 Example: The example usage does not show the actual output of the function."]
+
+=== Round 3 ===
+
+--- Draft ---
+def get_current_top_tracks(limit=10, time_range='long_term'):
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
+
+    Purpose:
+        This function requires a valid Spotify API client ID and client secret to function correctly.
+        It uses the `spotipy` library to interact with the Spotify Web API.
+
+    Parameters:
+        limit (int): The maximum number of tracks to return. Defaults to 10.
+        time_range (str): The time range for which to retrieve the top tracks. Can be 'short_term', 'medium_term', or 'long_term'. Defaults to 'long_term'.
+
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
+            Each dictionary has the following structure:
+                {
+                    'name': str,
+                    'artist': str,
+                    'album': str,
+                    'plays': int
+                }
+
+    Returns a list of dictionaries representing the current user's top tracks, parsed from the Spotify Web API response.
+
+    Example:
+        >>> from spotify_api import get_current_top_tracks
+        >>> tracks = get_current_top_tracks(limit=5, time_range='medium_term')
+        >>> print(tracks)
+        [
+            {'name': 'Track 1', 'artist': 'Artist 1', 'album': 'Album 1', 'plays': 100},
+            {'name': 'Track 2', 'artist': 'Artist 2', 'album': 'Album 2', 'plays': 200},
+            {'name': 'Track 3', 'artist': 'Artist 3', 'album': 'Album 3', 'plays': 300},
+            {'name': 'Track 4', 'artist': 'Artist 4', 'album': 'Album 4', 'plays': 400},
+            {'name': 'Track 5', 'artist': 'Artist 5', 'album': 'Album 5', 'plays': 500}
+        ]
+
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
+
+--- Critique ---
+Verdict: revise
+Issues:
+- C1 Purpose: The docstring does not clearly state that it calls the Spotify Web API to get the current user's top tracks.
+- C2 Parameters: The time_range parameter type is not specified.
+- C3 Return value: The docstring does not clearly describe the structure of the top-tracks result.
+- C4 Example: The example usage does not show the actual API request being made.
+
+=== Round 4 ===
+
+--- Draft ---
+def get_current_top_tracks(limit=10, time_range='long_term'):
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
+
+    Purpose:
+        This function uses the `spotipy` library to interact with the Spotify Web API and returns the current user's top tracks.
+
+    Parameters:
+        limit (int): The maximum number of tracks to return. Defaults to 10.
+        time_range (str): The time range for which to retrieve the top tracks. Can be 'short_term', 'medium_term', or 'long_term'. Defaults to 'long_term'.
+
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
+            Each dictionary has the following structure:
+                {
+                    'name': str,
+                    'artist': str,
+                    'album': str,
+                    'plays': int
+                }
+
+    Returns a list of dictionaries representing the current user's top tracks, parsed from the Spotify Web API response.
+
+    Example:
+        >>> from spotify_api import get_current_top_tracks
+        >>> tracks = get_current_top_tracks(limit=5, time_range='medium_term')
+        >>> tracks  # Actual API request is made here, but for brevity, it's not shown
+        [
+            {'name': 'Track 1', 'artist': 'Artist 1', 'album': 'Album 1', 'plays': 100},
+            {'name': 'Track 2', 'artist': 'Artist 2', 'album': 'Album 2', 'plays': 200},
+            {'name': 'Track 3', 'artist': 'Artist 3', 'album': 'Album 3', 'plays': 300},
+            {'name': 'Track 4', 'artist': 'Artist 4', 'album': 'Album 4', 'plays': 400},
+            {'name': 'Track 5', 'artist': 'Artist 5', 'album': 'Album 5', 'plays': 500}
+        ]
+
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
+[lab3:critique_draft:json_parse] ERROR: could not parse critic JSON; returning revise.
+
+--- Critique ---
+Verdict: revise
+Issues:
+- [JSON parse failure] Raw output: {"verdict": "revise", "issues": ["C1 Purpose: The docstring could be more specific about the Spotify Web API's endpoint and parameters.", "C2 Parameters: The time_range parameter's expected values could be more clearly stated.", "C3 Return value: The docstring could be more concise and focused on the structure of the returned data.", "C4 Example: The example usage is incomplete as it doesn't show the actual API request being made."]
+
+=== Round 5 ===
+
+--- Draft ---
+def get_current_top_tracks(limit=10, time_range='long_term'):
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
+
+    Purpose:
+        This function uses the `spotipy` library to interact with the Spotify Web API and returns the current user's top tracks by making a GET request to the `/me/top-tracks` endpoint.
+
+    Parameters:
+        limit (int): The maximum number of tracks to return. Defaults to 10.
+        time_range (str): The time range for which to retrieve the top tracks. Can be 'short_term', 'medium_term', or 'long_term'. Defaults to 'long_term'.
+
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
+            Each dictionary has the following structure:
+                {
+                    'name': str,
+                    'artist': str,
+                    'album': str,
+                    'plays': int
+                }
+
+    Returns a list of dictionaries representing the current user's top tracks, parsed from the Spotify Web API response.
+
+    Example:
+        >>> from spotify_api import get_current_top_tracks
+        >>> tracks = get_current_top_tracks(limit=5, time_range='medium_term')
+        >>> tracks  # Actual API request is made here, but for brevity, it's not shown
+        [
+            {'name': 'Track 1', 'artist': 'Artist 1', 'album': 'Album 1', 'plays': 100},
+            {'name': 'Track 2', 'artist': 'Artist 2', 'album': 'Album 2', 'plays': 200},
+            {'name': 'Track 3', 'artist': 'Artist 3', 'album': 'Album 3', 'plays': 300},
+            {'name': 'Track 4', 'artist': 'Artist 4', 'album': 'Album 4', 'plays': 400},
+            {'name': 'Track 5', 'artist': 'Artist 5', 'album': 'Album 5', 'plays': 500}
+        ]
+
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """
+
+--- Critique ---
+Verdict: revise
+Issues:
+- C1 Purpose: The docstring could be more concise and specific, e.g., 'Retrieves the current user's top tracks from the Spotify Web API' instead of 'This function uses the `spotipy` library to interact with the Spotify Web API and returns the current user's top tracks by making a GET request to the `/me/top-tracks` endpoint.'
+- C2 Parameters: The docstring could list the expected types of the parameters, e.g., 'limit (int): The maximum number of tracks to return' instead of 'limit (int): The maximum number of tracks to return. Defaults to 10.
+- C3 Return value: The docstring could describe the structure of the returned data more clearly, e.g., 'list: A list of dictionaries containing information about the top tracks' instead of 'list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.'
+- C4 Example: The example could be more concrete, e.g., 'tracks = get_current_top_tracks(limit=5, time_range='medium_term')' instead of 'tracks = get_current_top_tracks(limit=5, time_range='medium_term')'
 
 === Part A Summary ===
 Rubric: rubric_spotify.json
-Rounds run: 1
-Stopping reason: accepted
-Final criteria:
-  - C1: met
-  - C2: met
-  - C3: met
-  - C4: met
+Rounds run: 5
+Stopping reason: budget_exhausted
+Verdict: revise
+Issues:
+  - C1 Purpose: The docstring could be more concise and specific, e.g., 'Retrieves the current user's top tracks from the Spotify Web API' instead of 'This function uses the `spotipy` library to interact with the Spotify Web API and returns the current user's top tracks by making a GET request to the `/me/top-tracks` endpoint.'
+  - C2 Parameters: The docstring could list the expected types of the parameters, e.g., 'limit (int): The maximum number of tracks to return' instead of 'limit (int): The maximum number of tracks to return. Defaults to 10.
+  - C3 Return value: The docstring could describe the structure of the returned data more clearly, e.g., 'list: A list of dictionaries containing information about the top tracks' instead of 'list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.'
+  - C4 Example: The example could be more concrete, e.g., 'tracks = get_current_top_tracks(limit=5, time_range='medium_term')' instead of 'tracks = get_current_top_tracks(limit=5, time_range='medium_term')'
 
 Final draft:
-```python
-"""
-Retrieves the current user's top tracks from the Spotify Web API.
+def get_current_top_tracks(limit=10, time_range='long_term'):
+    """
+    Retrieves the current user's top tracks from the Spotify Web API.
 
-This function uses the Spotify Web API to retrieve the user's top tracks based on their listening history.
-It returns a dictionary containing the track information, including the track name, artist, album, and the position in the user's top tracks.
+    Purpose:
+        This function uses the `spotipy` library to interact with the Spotify Web API and returns the current user's top tracks by making a GET request to the `/me/top-tracks` endpoint.
 
-Args:
-    client_id (str): The client ID of your Spotify application.
-    client_secret (str): The client secret of your Spotify application.
-    redirect_uri (str): The redirect URI of your Spotify application.
-    limit (int): The maximum number of top tracks to return. Defaults to 10.
+    Parameters:
+        limit (int): The maximum number of tracks to return. Defaults to 10.
+        time_range (str): The time range for which to retrieve the top tracks. Can be 'short_term', 'medium_term', or 'long_term'. Defaults to 'long_term'.
 
-Returns:
-    dict: A dictionary containing the user's top tracks, including 'name', 'artist', 'album', and 'position'.
+    Returns:
+        list: A list of dictionaries containing information about the top tracks, including the track's name, artist, album, and number of plays.
+            Each dictionary has the following structure:
+                {
+                    'name': str,
+                    'artist': str,
+                    'album': str,
+                    'plays': int
+                }
 
-Raises:
-    Exception: If the API request fails or returns an error response.
-"""
+    Returns a list of dictionaries representing the current user's top tracks, parsed from the Spotify Web API response.
+
+    Example:
+        >>> from spotify_api import get_current_top_tracks
+        >>> tracks = get_current_top_tracks(limit=5, time_range='medium_term')
+        >>> tracks  # Actual API request is made here, but for brevity, it's not shown
+        [
+            {'name': 'Track 1', 'artist': 'Artist 1', 'album': 'Album 1', 'plays': 100},
+            {'name': 'Track 2', 'artist': 'Artist 2', 'album': 'Album 2', 'plays': 200},
+            {'name': 'Track 3', 'artist': 'Artist 3', 'album': 'Album 3', 'plays': 300},
+            {'name': 'Track 4', 'artist': 'Artist 4', 'album': 'Album 4', 'plays': 400},
+            {'name': 'Track 5', 'artist': 'Artist 5', 'album': 'Album 5', 'plays': 500}
+        ]
+
+    Raises:
+        Exception: If the Spotify API request fails or an error occurs.
+    """

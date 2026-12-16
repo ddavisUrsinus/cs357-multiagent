@@ -29,6 +29,22 @@ def build_rubric_text(rubric):
     return "\n".join(lines)
 
 
+def strip_code_fences(text):
+    if text is None:
+        return text
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        # remove opening fence like ```python or ```
+        first_newline = stripped.find("\n")
+        if first_newline != -1:
+            stripped = stripped[first_newline + 1:]
+        else:
+            stripped = ""
+        if stripped.rstrip().endswith("```"):
+            stripped = stripped.rstrip()[:-3]
+    return stripped.strip()
+
+
 def generate_draft(task_description, previous_draft=None, critique=None, config=None):
     temperature = config["generator_temp_first"] if previous_draft is None else config["generator_temp_revise"]
     seed = config.get("critic_seed", 42)
@@ -38,38 +54,38 @@ def generate_draft(task_description, previous_draft=None, critique=None, config=
             {"role": "user", "content": task_description},
         ]
     else:
+        issues = critique.get("issues", []) if isinstance(critique, dict) else []
+        issues_text = "\n".join(f"- {issue}" for issue in issues) if issues else "- Address all rubric criteria."
         messages = [
             {"role": "system", "content": "You are a careful Python developer revising a draft to satisfy a rubric critique."},
             {"role": "user", "content": (
                 f"Task:\n{task_description}\n\n"
                 f"Previous draft:\n{previous_draft}\n\n"
-                f"Critic feedback (JSON):\n{json.dumps(critique, indent=2)}\n\n"
-                "Revise the draft to address every failing or unclear criterion. Return only the revised draft."
+                f"Critic verdict: {critique.get('verdict', 'revise') if isinstance(critique, dict) else 'revise'}\n"
+                f"Issues to fix:\n{issues_text}\n\n"
+                "Revise the draft to address every issue. Return only the revised draft."
             )},
         ]
     try:
-        return call_llm(messages, temperature=temperature, seed=seed, config=config)
+        draft = call_llm(messages, temperature=temperature, seed=seed, config=config)
+        return strip_code_fences(draft)
     except Exception as e:
         print(f"[lab3:generator] ERROR: model call failed ({e}).")
         traceback.print_exc()
         raise
 
 
-def critic(draft, rubric, config):
+def critique_draft(draft, rubric, config):
     rubric_text = build_rubric_text(rubric)
-    criteria_ids = [c["id"] for c in rubric["criteria"]]
-    schema_hint = {
-        "criteria": [{"id": cid, "met": True, "evidence": "...", "suggestion": "..."} for cid in criteria_ids],
-        "overall": "accept or revise",
-    }
     messages = [
         {
             "role": "system",
             "content": (
-                "You are a strict rubric critic. Return ONLY valid JSON. "
-                "For each criterion include id, met (boolean), evidence (string), suggestion (string). "
-                "Set overall to 'accept' only if every criterion is met; otherwise 'revise'. "
-                "Do not include markdown fences."
+                "You are a strict rubric critic. Return ONLY JSON with this exact schema: "
+                '{"verdict": "accept" or "revise", "issues": ["..."]}. '
+                "Use verdict \"accept\" only if all rubric criteria are fully met. "
+                "If any criterion is missing or unclear, use verdict \"revise\" and list concrete issues. "
+                "Do not include markdown fences or extra keys."
             ),
         },
         {
@@ -77,7 +93,7 @@ def critic(draft, rubric, config):
             "content": (
                 f"Rubric:\n{rubric_text}\n\n"
                 f"Draft:\n{draft}\n\n"
-                f"Return JSON with this shape:\n{json.dumps(schema_hint)}"
+                "Return ONLY JSON."
             ),
         },
     ]
@@ -89,43 +105,39 @@ def critic(draft, rubric, config):
         raise
 
     try:
-        result = json.loads(raw)
+        cleaned = raw.strip()
+        if cleaned.startswith("```"):
+            first_newline = cleaned.find("\n")
+            cleaned = cleaned[first_newline + 1:] if first_newline != -1 else ""
+            if cleaned.rstrip().endswith("```"):
+                cleaned = cleaned.rstrip()[:-3]
+            cleaned = cleaned.strip()
+        result = json.loads(cleaned)
+        assert isinstance(result, dict)
+        assert "verdict" in result and "issues" in result
+        assert result["verdict"] in ("accept", "revise")
+        assert isinstance(result["issues"], list)
+        result["issues"] = [str(i) for i in result["issues"]]
+        return result
     except Exception:
-        # Try to recover JSON object from noisy output
-        start = raw.find("{")
-        end = raw.rfind("}")
-        if start != -1 and end != -1 and end > start:
-            try:
-                result = json.loads(raw[start:end + 1])
-            except Exception as e:
-                print(f"[lab3:critic] ERROR: could not parse critic JSON ({e}). Raw output:\n{raw}")
-                traceback.print_exc()
-                raise
-        else:
-            print(f"[lab3:critic] ERROR: critic did not return JSON. Raw output:\n{raw}")
-            raise ValueError("Critic output was not valid JSON")
+        print("[lab3:critique_draft:json_parse] ERROR: could not parse critic JSON; returning revise.")
+        return {"verdict": "revise", "issues": [f"[JSON parse failure] Raw output: {raw}"]}
 
-    # Minimal structural validation/repair
-    by_id = {item.get("id"): item for item in result.get("criteria", []) if isinstance(item, dict)}
-    normalized = []
-    for cid in criteria_ids:
-        item = by_id.get(cid, {})
-        normalized.append({
-            "id": cid,
-            "met": bool(item.get("met", False)),
-            "evidence": str(item.get("evidence", "")),
-            "suggestion": str(item.get("suggestion", "")),
-        })
-    all_met = all(c["met"] for c in normalized)
-    overall = "accept" if all_met else "revise"
-    return {"criteria": normalized, "overall": overall, "raw": result}
+
+# Backward-compatible alias
+critic = critique_draft
 
 
 def format_critique(critique):
-    lines = [f"Overall: {critique['overall']}"]
-    for c in critique["criteria"]:
-        mark = "PASS" if c["met"] else "FAIL"
-        lines.append(f"- {c['id']}: {mark} | evidence: {c['evidence']} | suggestion: {c['suggestion']}")
+    verdict = critique.get("verdict", "revise")
+    lines = [f"Verdict: {verdict}"]
+    issues = critique.get("issues", [])
+    if issues:
+        lines.append("Issues:")
+        for issue in issues:
+            lines.append(f"- {issue}")
+    else:
+        lines.append("Issues: none")
     return "\n".join(lines)
 
 
@@ -149,14 +161,14 @@ def critique_refine_loop(task_description, rubric, config):
         print(draft)
 
         try:
-            critique = critic(draft, rubric, config)
+            critique = critique_draft(draft, rubric, config)
         except Exception:
             return (draft, critique, round_num, "error")
 
         print("\n--- Critique ---")
         print(format_critique(critique))
 
-        if critique.get("overall") == "accept":
+        if critique.get("verdict") == "accept":
             return (draft, critique, round_num, "accepted")
 
     return (draft, critique, round_num, "budget_exhausted")

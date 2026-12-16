@@ -1,8 +1,7 @@
-import json
 import os
 import sys
 
-from critique_refine import critique_refine_loop, load_json
+from critique_refine import critique_refine_loop, generate_draft, load_json
 
 
 DEFAULT_TASK = """Write a Python docstring for this function. Return only the docstring (triple-quoted).
@@ -28,8 +27,6 @@ def main():
     rubric = load_json(rubric_file)
 
     print("=== Part A: Single generator call (baseline) ===")
-    # Baseline single call: no critique loop
-    from critique_refine import generate_draft
     try:
         baseline = generate_draft(task, previous_draft=None, critique=None, config=config)
         print(baseline)
@@ -44,9 +41,14 @@ def main():
     print(f"Rounds run: {rounds}")
     print(f"Stopping reason: {status}")
     if critique:
-        print("Final criteria:")
-        for c in critique.get("criteria", []):
-            print(f"  - {c['id']}: {'met' if c['met'] else 'not met'}")
+        print(f"Verdict: {critique.get('verdict')}")
+        issues = critique.get("issues", [])
+        if issues:
+            print("Issues:")
+            for issue in issues:
+                print(f"  - {issue}")
+        else:
+            print("Issues: none")
     print("\nFinal draft:")
     print(draft)
 
